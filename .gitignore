@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+*.sql
+*.sql.gz
+*.dump
+*.pem
+*.key
+*.log
+node_modules/
+vendor/
+dist/
+.idea/
+.vscode/
+.DS_Store
