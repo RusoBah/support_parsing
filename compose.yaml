@@ -45,7 +45,7 @@ services:
     environment: { HOME: /tmp }
     working_dir: /app
     volumes: ["./frontend:/app"]
-    command: npm run dev
+    command: npm run dev -- --host 0.0.0.0
   nginx:
     image: nginx:1.28-alpine
     ports: ["127.0.0.1:8080:80"]

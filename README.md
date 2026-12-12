@@ -1,10 +1,43 @@
 # Пульс · support_parsing
 
-Внутренний мониторинг для команды поддержки. Цель пилота — 20 сайтов.
-Сейчас доступна проверка связи интерфейса с API. Карточек, обходов, авторизации и уведомлений пока нет.
-Обзор не показывает здоровье сайтов, MySQL или очереди.
+Внутренний реестр сайтов для одной команды. Сотрудники имеют одинаковый доступ ко всем карточкам. Есть вход, создание, поиск и редактирование. Сроки вводятся вручную. Проверки URL и обходы пока не выполняются.
 
-## Локальный запуск
+## Windows без Docker и Redis
+
+В терминале проекта нужны PHP 8.5 CLI с pdo_mysql (нужен Composer), pdo_sqlite, mbstring, openssl, fileinfo, XML, Composer 2 и Node.js 24 с npm. Используйте терминал OSPanel с выбранным PHP или PowerShell с настроенным PATH. Проверьте версии через php -v, php --ini, php -m, composer -V и node -v. Если расширение отсутствует, включите его в php.ini именно для CLI и перезапустите терминал.
+
+В корне свежего клона:
+
+```powershell
+git config core.hooksPath .githooks
+composer install --working-dir=backend
+php setup-local.php
+php backend/artisan migrate
+php backend/artisan team:create admin@example.test
+php backend/artisan db:seed
+npm.cmd --prefix frontend ci
+```
+
+Команда team:create спрашивает имя и пароль от 12 символов. Регистрации в браузере нет. db:seed необязателен: добавит 20 вымышленных сайтов .test, пользователей не создаёт. Кэш и очередь работают через БД. Локальная SQLite хранится в backend/database/database.sqlite.
+
+Запустите из корня в двух разных терминалах и оставьте открытыми:
+
+```powershell
+php backend/artisan serve --host=127.0.0.1 --port=8000
+```
+
+```powershell
+npm.cmd --prefix frontend run dev
+```
+
+Откройте [Пульс](http://127.0.0.1:5173/sites). Vite проксирует /api на порт 8000. При следующих запусках нужны только два сервера. Для диагностики очереди отдельно запустите php backend/artisan queue:work и при необходимости php backend/artisan schedule:work. На Windows для очереди без pcntl не рассчитывайте на ограничение времени worker.
+
+**MySQL вместо SQLite:** создайте пустую локальную БД monitor и отдельного пользователя. До миграций вместо php setup-local.php выполните php setup-local.php --mysql, укажите DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME и DB_PASSWORD в backend/.env. Скрипт не меняет существующий .env. Для уже настроенного клона сохраните APP_KEY, поменяйте APP_URL на http://127.0.0.1:5173, DB_CONNECTION на mysql, CACHE_STORE и QUEUE_CONNECTION на database, SESSION_DRIVER на file. Выполните php backend/artisan config:clear, migrate и создайте сотрудника в новой БД. Смена подключения не переносит данные.
+
+При переходе на Docker используйте отдельный клон: ./dev init читает тот же backend/.env и предполагает контейнерные настройки. Не используйте рабочие реквизиты Beget для локальной разработки.
+
+## Запуск с Docker
+
 
 Нужны Git, Docker с Compose v2 и OpenSSL. В Windows запустите Docker Desktop с интеграцией WSL2, затем откройте Ubuntu. Работайте в домашней директории Linux, чтобы Vite видел изменения файлов.
 
@@ -13,6 +46,7 @@ git clone https://github.com/RusoBah/support_parsing.git
 cd support_parsing
 git config core.hooksPath .githooks
 ./dev init
+./dev exec backend php artisan team:create admin@example.test
 ```
 
 Команда создаёт backend/.env из шаблона, если файла нет, генерирует локальный пароль MySQL и недостающий APP_KEY, ставит зависимости, применяет миграции и запускает сервисы.
