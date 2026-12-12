@@ -15,3 +15,23 @@ p { max-width:65ch; color:#526561 }
 .error { color:#ab3737 }
 button { font:inherit; border:none; border-radius:8px; padding:10px 18px; color:white; background:#14675c; cursor:pointer }
 button:disabled { opacity:.65 }
+* { box-sizing:border-box }
+.login { max-width:460px; margin:auto }
+label { display:block; font-size:15px; margin:14px 0 }
+input:not([type=checkbox]),select,textarea { display:block; width:100%; min-width:0; font:inherit; border:1px solid #afc4bf; border-radius:8px; padding:10px; margin-top:5px; background:white }
+textarea { min-height:100px }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:0 24px }
+.row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:16px 0 }
+.row h1 { margin:0 }
+.action { background:#14675c; border-radius:8px; padding:10px 16px; color:white; text-decoration:none }
+.plain { background:transparent; color:#14675c; padding:0 }
+.scroll { overflow:auto }
+table { width:100%; border-collapse:collapse; text-align:left; font-size:14px; background:white }
+td,th { padding:14px; border-bottom:1px solid #d5e0dc }
+td:first-child { max-width:320px; overflow-wrap:anywhere }
+td a { font-weight:bold; font-size:16px }
+th { background:#e2eeea }
+main { margin-bottom:60px; overflow-wrap:anywhere }
+section { margin-bottom:20px }
+nav { flex-wrap:wrap; gap:14px }
+@media(max-width:600px){ nav {padding:10px 0} nav a {padding:6px 0} h1 {font-size:30px} }

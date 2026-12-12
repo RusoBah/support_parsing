@@ -6,5 +6,5 @@ export default [
   js.configs.recommended,
   ...ts.configs.recommended,
   ...vue.configs['flat/essential'],
-  { files: ['**/*.vue'], languageOptions: { globals: { fetch: 'readonly', AbortSignal: 'readonly' }, parserOptions: { parser: ts.parser } } },
+  { files: ['**/*.vue'], languageOptions: { globals: { URLSearchParams: 'readonly', fetch: 'readonly', AbortSignal: 'readonly' }, parserOptions: { parser: ts.parser } } },
 ]
