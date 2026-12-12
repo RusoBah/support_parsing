@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
+dc() { docker compose --env-file backend/.env "$@"; }
+if [ "${1:-}" = init ]; then
+  if [ ! -f backend/.env ]; then
+    cp backend/.env.example backend/.env
+    sed -i "s/change-local-password/$(openssl rand -hex 18)/" backend/.env
+  fi
+  dc build backend
+  dc run --rm --no-deps backend composer install --no-interaction
+  if grep -q '^APP_KEY=$' backend/.env; then
+    dc run --rm --no-deps backend php artisan key:generate
+  fi
+  dc run --rm --no-deps frontend npm ci
+  dc run --rm backend php artisan migrate
+  dc up -d --build
+else
+  dc "$@"
+fi

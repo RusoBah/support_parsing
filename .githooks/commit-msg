@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if ! head -1 "$1" | grep -Eq '^(deleted|added|changes|fix): [^[:space:]].*' ||
+   ! head -1 "$1" | grep -Eq '[АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя]'; then
+  echo 'Ожидается: added|changes|fix|deleted: описание на русском' >&2
+  exit 1
+fi
