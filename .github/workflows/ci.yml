@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main, demo, frontend, backend]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Проверка заголовков коммитов
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          range="$AFTER"
+          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then range="$BEFORE..$AFTER"; fi
+          git rev-list "$range" > /tmp/commits
+          while read -r sha; do
+            git show -s --format=%s "$sha" > /tmp/subject
+            .githooks/commit-msg /tmp/subject
+          done < /tmp/commits
+      - name: Запуск приложения
+        run: ./dev init
+      - name: Backend
+        run: |
+          ./dev exec -T backend composer validate --strict
+          ./dev exec -T backend vendor/bin/pint --test
+          ./dev exec -T backend php artisan test
+      - name: Frontend
+        run: |
+          ./dev exec -T frontend npm run lint
+          ./dev exec -T frontend npm run build
+          curl --retry 8 --retry-all-errors --retry-delay 2 -fsS http://localhost:8080/sites | grep 'id="app"'
+          curl -fsS http://localhost:8080/api/health | grep '"status":"ok"'
+      - name: Scheduler → Redis → worker → MySQL
+        run: |
+          ./dev exec -T -e MONITOR_PROBE=true backend php artisan schedule:run
+          for i in {1..15}; do
+            if ./dev exec -T backend php artisan monitor:probe --result | grep '^scheduler '; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - if: always()
+        run: ./dev down -v
