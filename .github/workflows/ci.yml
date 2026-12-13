@@ -65,6 +65,7 @@ jobs:
     timeout-minutes: 10
     env:
       SSH_HOST: ${{ secrets.BEGET_HOST }}
+      BEGET_URL: ${{ vars.BEGET_URL }}
       SSH_USER: ${{ secrets.BEGET_USER }}
       DEPLOY_KEY: ${{ secrets.BEGET_KEY }}
       KNOWN_HOSTS: ${{ secrets.BEGET_KNOWN_HOSTS }}
