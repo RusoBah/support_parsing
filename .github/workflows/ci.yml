@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, demo, frontend, backend]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -46,5 +47,38 @@ jobs:
             sleep 2
           done
           exit 1
+      - name: Сборка релиза Beget
+        run: bash infra/package.sh
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: release
+          path: release.tar.gz
+          retention-days: 2
       - if: always()
         run: ./dev down -v
+  deploy:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: beget-production
+    timeout-minutes: 10
+    env:
+      SSH_HOST: ${{ secrets.BEGET_HOST }}
+      SSH_USER: ${{ secrets.BEGET_USER }}
+      DEPLOY_KEY: ${{ secrets.BEGET_KEY }}
+      KNOWN_HOSTS: ${{ secrets.BEGET_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Публикация на Beget
+        run: |
+          if [[ -z "$DEPLOY_KEY" ]]; then
+            echo "::warning::Beget не подключён. Публикация пропущена."
+            exit 0
+          fi
+          git fetch origin main
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]]; then exit 0; fi
+          bash infra/publish.sh
